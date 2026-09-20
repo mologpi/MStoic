@@ -1,0 +1,402 @@
+{
+  "version": 1,
+  "database_path": "data/database/spectraverse-with-anchor.db",
+  "generated_at": "2026-06-10T15:29:40.831716",
+  "statistics": {
+    "total_spectra": 488797,
+    "train_spectra": 440175,
+    "test_spectra": 48622,
+    "ms2_spectra": 488797,
+    "ms1_spectra": 0,
+    "anchor_molecules": 512,
+    "anchor_spectra_in_table": 512,
+    "with_fragment_tree_in_db": 0,
+    "with_peaks": 488797
+  },
+  "adducts": {
+    "from_spectra_table": [
+      "Unknown",
+      "[M+CH3COOH-H]-",
+      "[M+Cl]-",
+      "[M+HCOOH-H]-",
+      "[M+H]+",
+      "[M+K]+",
+      "[M+NH4]+",
+      "[M+Na]+",
+      "[M-H]-",
+      "[M]+"
+    ],
+    "from_fragment_tree": [
+      "+2H",
+      "+3H",
+      "+4H",
+      "+5H",
+      "+H",
+      "-H",
+      "0",
+      "2H",
+      "3H",
+      "4H",
+      "5H"
+    ],
+    "train_counts": {
+      "[M+CH3COOH-H]-": 7642,
+      "[M+Cl]-": 5397,
+      "[M+HCOOH-H]-": 14491,
+      "[M+H]+": 209839,
+      "[M+K]+": 8459,
+      "[M+NH4]+": 31139,
+      "[M+Na]+": 62391,
+      "[M-H]-": 97739,
+      "[M]+": 3078
+    },
+    "oversample_factors": {
+      "[M+CH3COOH-H]-": 5.0,
+      "[M+Cl]-": 5.0,
+      "[M+HCOOH-H]-": 3.8053440262113094,
+      "[M+H]+": 1.0,
+      "[M+K]+": 4.980622102148673,
+      "[M+NH4]+": 2.5959168248118205,
+      "[M+Na]+": 1.8339273641620397,
+      "[M-H]-": 1.4652413233271817,
+      "[M]+": 5.0
+    },
+    "num_adducts_from_spectra": 10,
+    "num_adducts_from_fragment_tree": 11
+  },
+  "formulas": {
+    "atom_types": [
+      "H",
+      "C",
+      "O",
+      "N",
+      "S",
+      "P",
+      "Cl",
+      "F",
+      "Br",
+      "I"
+    ],
+    "atom_masses": [
+      1.007825032,
+      12.0,
+      15.99491462,
+      14.003074,
+      31.972071,
+      30.97376163,
+      34.96885268,
+      18.99840322,
+      78.9183371,
+      126.904473
+    ],
+    "element_stats": {
+      "H": {
+        "nonzero_fraction": 0.9999548502155903,
+        "zero_fraction": 4.5149784409725946e-05,
+        "mean_when_nonzero": 35.67693870640027,
+        "median_when_nonzero": 25,
+        "std_when_nonzero": 26.230140123324798,
+        "max_count": 122
+      },
+      "C": {
+        "nonzero_fraction": 0.9999548502155903,
+        "zero_fraction": 4.5149784409725946e-05,
+        "mean_when_nonzero": 25.00566655378711,
+        "median_when_nonzero": 21,
+        "std_when_nonzero": 12.781446211846843,
+        "max_count": 65
+      },
+      "O": {
+        "nonzero_fraction": 0.9622999300178342,
+        "zero_fraction": 0.037700069982165796,
+        "mean_when_nonzero": 5.203204541722383,
+        "median_when_nonzero": 4,
+        "std_when_nonzero": 3.5577619397167255,
+        "max_count": 30
+      },
+      "N": {
+        "nonzero_fraction": 0.6536560037925819,
+        "zero_fraction": 0.34634399620741807,
+        "mean_when_nonzero": 2.6158521844241065,
+        "median_when_nonzero": 2,
+        "std_when_nonzero": 1.7606887856485178,
+        "max_count": 14
+      },
+      "S": {
+        "nonzero_fraction": 0.14712057249926633,
+        "zero_fraction": 0.8528794275007336,
+        "mean_when_nonzero": 1.2226484578793924,
+        "median_when_nonzero": 1,
+        "std_when_nonzero": 0.4998368499346961,
+        "max_count": 6
+      },
+      "P": {
+        "nonzero_fraction": 0.10395737860351717,
+        "zero_fraction": 0.8960426213964828,
+        "mean_when_nonzero": 1.0351791530944625,
+        "median_when_nonzero": 1,
+        "std_when_nonzero": 0.22845996765270143,
+        "max_count": 6
+      },
+      "Cl": {
+        "nonzero_fraction": 0.08312075309840396,
+        "zero_fraction": 0.9168792469015961,
+        "mean_when_nonzero": 1.3373166757197175,
+        "median_when_nonzero": 1.0,
+        "std_when_nonzero": 0.6445080062801594,
+        "max_count": 6
+      },
+      "F": {
+        "nonzero_fraction": 0.07409079621644807,
+        "zero_fraction": 0.9259092037835519,
+        "mean_when_nonzero": 2.9354052407068862,
+        "median_when_nonzero": 2.0,
+        "std_when_nonzero": 3.8978227540766213,
+        "max_count": 36
+      },
+      "Br": {
+        "nonzero_fraction": 0.021084949319367,
+        "zero_fraction": 0.978915050680633,
+        "mean_when_nonzero": 1.1927194860813704,
+        "median_when_nonzero": 1.0,
+        "std_when_nonzero": 0.6118782186462882,
+        "max_count": 6
+      },
+      "I": {
+        "nonzero_fraction": 0.00485360182405129,
+        "zero_fraction": 0.9951463981759487,
+        "mean_when_nonzero": 1.330232558139535,
+        "median_when_nonzero": 1,
+        "std_when_nonzero": 0.7474363923554012,
+        "max_count": 4
+      }
+    },
+    "element_loss_weights_zero": [
+      20.0,
+      20.0,
+      20.0,
+      2.8873028288358755,
+      1.1724986765484384,
+      1.1160183412274514,
+      1.090656161516681,
+      1.0800195050591248,
+      1.0215391001545095,
+      1.0048772741708634
+    ],
+    "element_loss_weights_nonzero": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      6.797145926039589,
+      9.619326818675352,
+      12.030689842476914,
+      6.748476538695917,
+      20.0,
+      20.0
+    ],
+    "composition_counts": {
+      "CHO": 185128,
+      "CHNO": 115810,
+      "CHOS": 1870,
+      "CClHNO": 13195,
+      "CClHO": 2218,
+      "CHNOS": 30913,
+      "CHNOP": 29990,
+      "CHN": 6567,
+      "CClHNOS": 5774,
+      "CFHNO": 12754,
+      "BrCHNOS": 1030,
+      "BrCHNO": 2942,
+      "CFHNOS": 5287,
+      "CFHN": 643,
+      "CHINOS": 83,
+      "CHINO": 1026,
+      "CHNS": 2053,
+      "CClFHNOS": 1109,
+      "CHIN": 55,
+      "CClFHNO": 3009,
+      "CClHNS": 281,
+      "BrCClHNOS": 86,
+      "BrCClHNO": 277,
+      "BrCFHNOS": 126,
+      "CFHIN": 4,
+      "BrCFHNO": 312,
+      "CFHINO": 163,
+      "CClHOS": 83,
+      "CFHNS": 256,
+      "CClHN": 1710,
+      "BrCClFHNO": 30,
+      "BrCHNS": 81,
+      "BrCHN": 201,
+      "CFHOS": 218,
+      "CHINS": 19,
+      "CHIOS": 1,
+      "CClFHN": 140,
+      "BrCHNOP": 32,
+      "CHIO": 75,
+      "BrCFHNS": 4,
+      "BrCClHOS": 3,
+      "CClHINO": 87,
+      "CClFHO": 130,
+      "BrCClHN": 30,
+      "CFHO": 1311,
+      "BrCHO": 391,
+      "BrCHOS": 56,
+      "CHOP": 9736,
+      "CClFHNS": 56,
+      "CClHIN": 4,
+      "BrCFHN": 15,
+      "CClHINOS": 5,
+      "BCFHNO": 31,
+      "BCHNO": 52,
+      "CClHNOP": 137,
+      "BCFHNOS": 19,
+      "BrCClHNOP": 1,
+      "BCClFHNO": 9,
+      "CFHINOS": 35,
+      "BrCHINO": 20,
+      "CClFHNOP": 17,
+      "CClFHINO": 7,
+      "CFHNOP": 134,
+      "CHNOPS": 736,
+      "CHOPS": 272,
+      "CClFHOS": 13,
+      "BBrCHNO": 12,
+      "CFHOP": 104,
+      "BrCFHINO": 8,
+      "BCClHNO": 19,
+      "BCHO": 5,
+      "CHNSe": 15,
+      "BCHNOS": 5,
+      "CClHNOPS": 83,
+      "CClHOP": 150,
+      "CHNOSn": 3,
+      "CHI": 4,
+      "CHNOSi": 9,
+      "CHNOSe": 9,
+      "CHNPS": 9,
+      "CFHNOSe": 4,
+      "CFHNSi": 44,
+      "CH": 305,
+      "CHOSi": 20,
+      "CClHOPS": 78,
+      "AsCHNO": 28,
+      "HOP": 6,
+      "CFHNOSi": 7,
+      "BrCClHO": 44,
+      "BrCHIO": 4,
+      "BrCClHIN": 3,
+      "AsCHNOS": 3,
+      "BrCFHOS": 1,
+      "CHNOSSi": 1,
+      "BCFHO": 3,
+      "BrCFHO": 3,
+      "CClH": 3,
+      "CHS": 50,
+      "BrCClFH": 1,
+      "CClO": 3,
+      "CCl": 1,
+      "CHNP": 31,
+      "CHP": 164,
+      "CClHP": 28,
+      "CFHP": 13,
+      "CHPS": 18,
+      "HNOS": 1,
+      "CFHNOPS": 2,
+      "AsCHO": 3,
+      "CFHOSi": 5,
+      "BrCClFHN": 1
+    },
+    "composition_oversample_factors": null,
+    "fragment_element_stats": {
+      "H": {
+        "nonzero_fraction": 0.9966110225189965,
+        "zero_fraction": 0.00338897748100353,
+        "median_when_nonzero": 11.0
+      },
+      "C": {
+        "nonzero_fraction": 0.9971903527013826,
+        "zero_fraction": 0.002809647298617435,
+        "median_when_nonzero": 10.0
+      },
+      "O": {
+        "nonzero_fraction": 0.740461057923528,
+        "zero_fraction": 0.259538942076472,
+        "median_when_nonzero": 2
+      },
+      "N": {
+        "nonzero_fraction": 0.3304261921898185,
+        "zero_fraction": 0.6695738078101815,
+        "median_when_nonzero": 1
+      },
+      "S": {
+        "nonzero_fraction": 0.04492404939674535,
+        "zero_fraction": 0.9550759506032547,
+        "median_when_nonzero": 1
+      },
+      "P": {
+        "nonzero_fraction": 0.03313943752561969,
+        "zero_fraction": 0.9668605624743803,
+        "median_when_nonzero": 1
+      },
+      "Cl": {
+        "nonzero_fraction": 0.02216583892820855,
+        "zero_fraction": 0.9778341610717914,
+        "median_when_nonzero": 1
+      },
+      "F": {
+        "nonzero_fraction": 0.027787092790486297,
+        "zero_fraction": 0.9722129072095137,
+        "median_when_nonzero": 1
+      },
+      "Br": {
+        "nonzero_fraction": 0.0028289950409164954,
+        "zero_fraction": 0.9971710049590835,
+        "median_when_nonzero": 1
+      },
+      "I": {
+        "nonzero_fraction": 0.0008869347941286949,
+        "zero_fraction": 0.9991130652058713,
+        "median_when_nonzero": 1.0
+      }
+    },
+    "fragment_element_loss_weights_zero": [
+      20.0,
+      20.0,
+      3.852986345707437,
+      1.4934873322934572,
+      1.047037148583178,
+      1.0342753017465203,
+      1.0226683008332547,
+      1.028581283569092,
+      1.0028370209591408,
+      1.0008877221457873
+    ],
+    "fragment_element_loss_weights_nonzero": [
+      1.0,
+      1.0,
+      1.0,
+      3.026394467619971,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0
+    ]
+  },
+  "fingerprints": {
+    "dimension": 512,
+    "storage_format": "pickle",
+    "output_type": "continuous",
+    "encoder_type": "cddd"
+  },
+  "fragment_tree_cache": {
+    "directory": "data/processed/fragment-tree-cache"
+  },
+  "fingerprint_cache": {
+    "directory": "data/processed/cddd-encoding/spectraverse",
+    "file_pattern": "{molecule_id}.pkl"
+  }
+}

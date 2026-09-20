@@ -1,0 +1,19 @@
+# Core deep learning
+torch>=2.0.0
+numpy
+
+# Cheminformatics
+rdkit
+
+# Training logging
+tensorboard
+
+# Tests
+pytest
+
+# ---------------------------------------------------------------
+# Optional (auxiliary-supervision data generation only, see
+# docs/TRAINING_GUIDE.md §4):
+#   Magma            # fragment-tree annotation (tested: 1.3.1)
+#   cddd (PyTorch port of https://github.com/jrwnter/cddd)  # molecular encodings
+# ---------------------------------------------------------------

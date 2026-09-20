@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Data and outputs (download / generate locally, see docs/TRAINING_GUIDE.md)
+data/raw/
+data/database/
+data/processed/
+data/configs/
+outputs/
+
+# Pretrained checkpoint (91 MB) is distributed via Zenodo, not git:
+checkpoints/*.pt
+
+# OS / IDE
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
