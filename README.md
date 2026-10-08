@@ -92,6 +92,45 @@ model = build_ms_encoder_from_checkpoint(ckpt, config, fp_dim=512,
 For benchmark evaluation, point `scripts/evaluation/evaluate_model.py` at a
 database built from the corresponding parser (see the training guide, §6).
 
+## Single-spectrum prediction (no database needed)
+
+`MStoicPredictor` wraps the full inference pipeline — peak preprocessing
+(identical to the evaluation path), model forward pass, and optional
+mass-constrained formula correction — for ad-hoc spectra:
+
+```python
+from src.inference import MStoicPredictor
+
+predictor = MStoicPredictor()   # bundled checkpoint + config, auto device
+result = predictor.predict(
+    mz=[60.02, 73.04, 147.07],
+    intensity=[40.0, 100.0, 12.0],
+    precursor_mz=180.0634,
+    adduct='[M+H]+',            # None / 'Unknown' natively supported
+    collision_energy=20.0,      # None -> learnable unknown-CE embedding
+    mode='corrected',           # 'direct' | 'corrected' | 'both'
+    topk=5,                     # mass-degenerate alternatives (corrected mode)
+)
+for c in result.candidates:
+    print(c.rank, c.formula, f'{c.mass_error_ppm:.2f} ppm')
+```
+
+Command line (MGF file or inline peak list):
+
+```bash
+python scripts/predict_formula.py --mgf my_spectrum.mgf --adduct "[M+H]+"
+python scripts/predict_formula.py --precursor-mz 180.0634 --adduct "[M+H]+" \
+    --peaks "60.0213:40 73.0290:100 180.0634:5"
+```
+
+Correction parameters default to the evaluation pipeline's values
+(`mass_tol_ppm=20`, per-element `max_delta` [C/O/N:2, others:1],
+`max_h_adjust=10`, `max_total_change=4`, `strategy='full'`, `tie_break='l1'`)
+and are overridable per call. See **[docs/INFERENCE.md](docs/INFERENCE.md)**
+for the full API. Consistency with the published evaluation numbers is
+locked by `scripts/evaluation/validate_predictor_parity.py` and
+`scripts/tests/test_predictor.py`.
+
 ## Notes
 
 - Anchor conditioning (`src/models/anchor/`) and the query-transformer /

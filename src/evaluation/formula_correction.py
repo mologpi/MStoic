@@ -11,6 +11,7 @@ Core idea (H-exclusion optimization):
 
 import torch
 import itertools
+import numpy as np
 from typing import Union, List
 
 # ---------------------------------------------------------------------------
@@ -142,7 +143,7 @@ def mass_correct_formula(
     if single:
         pred_counts = pred_counts.unsqueeze(0)
         target_mass = (
-            target_mass.unsqueeze(0)
+            target_mass.reshape(1)
             if isinstance(target_mass, torch.Tensor)
             else torch.tensor([target_mass], dtype=pred_counts.dtype, device=pred_counts.device)
         )
@@ -392,7 +393,7 @@ def mass_correct_formula_greedy(
     if single:
         pred_counts = pred_counts.unsqueeze(0)
         target_mass = (
-            target_mass.unsqueeze(0)
+            target_mass.reshape(1)
             if isinstance(target_mass, torch.Tensor)
             else torch.tensor([target_mass], dtype=pred_counts.dtype, device=pred_counts.device)
         )
@@ -568,6 +569,167 @@ def mass_correct_formula_greedy(
                     result[b, h_idx] = h_needed
 
     return result.squeeze(0) if single else result
+
+
+# ---------------------------------------------------------------------------
+# Top-k variant: best candidate + ranked alternatives
+# ---------------------------------------------------------------------------
+
+def mass_correct_formula_topk(
+    pred_counts: torch.Tensor,
+    target_mass: torch.Tensor,
+    atom_masses: torch.Tensor,
+    element_names: List[str],
+    max_delta: Union[int, List[int]] = 1,
+    mass_tol: float = 20.0,
+    max_h_adjust: int = 10,
+    max_total_change: int = None,
+    h_element: str = "H",
+    tie_break: str = "l1",
+    topk: int = 5,
+) -> List[List[tuple]]:
+    """Top-k mass-corrected formula candidates per sample.
+
+    Rank 1 is guaranteed identical to ``mass_correct_formula`` with the same
+    arguments (it is computed by calling that function), including the H±1
+    fast-path and the unconstrained fallback behavior.  Ranks 2..k are the
+    remaining *distinct* candidate formulas that satisfy all constraints
+    (mass tolerance, H-adjust limit, total-change budget), sorted by
+    (mass error, L1 distance to the raw prediction).  When no candidate
+    satisfies the constraints, ranks 2..k fall back to the closest-mass
+    combinations, mirroring the fallback in ``mass_correct_formula``.
+
+    Only the ``"full"`` enumeration strategy is supported (the greedy variant
+    does not define a meaningful candidate set).
+
+    Args:
+        Same as ``mass_correct_formula``, plus ``topk``.
+
+    Returns:
+        List of length B; each entry is a list of up to ``topk`` tuples
+        ``(counts, mass_error_da)`` where ``counts`` is a long tensor of
+        shape ``(num_elements,)`` and ``mass_error_da`` is the absolute
+        mass error in Dalton.
+    """
+    single = pred_counts.ndim == 1
+    if single:
+        pred_counts = pred_counts.unsqueeze(0)
+    target_mass = torch.as_tensor(
+        target_mass, dtype=pred_counts.dtype, device=pred_counts.device
+    ).reshape(-1)
+
+    device = pred_counts.device
+    B, K = pred_counts.shape
+    if target_mass.numel() == 1 and B > 1:
+        target_mass = target_mass.expand(B)
+    if target_mass.shape[0] != B:
+        raise ValueError(
+            f"target_mass has {target_mass.shape[0]} entries but pred_counts "
+            f"has batch size {B}.")
+
+    # Rank-1 via the reference single-best implementation (exact pipeline behavior)
+    top1 = mass_correct_formula(
+        pred_counts, target_mass, atom_masses, element_names,
+        max_delta=max_delta, mass_tol=mass_tol,
+        max_h_adjust=max_h_adjust, max_total_change=max_total_change,
+        h_element=h_element, tie_break=tie_break,
+    )  # (B, K) long
+
+    # ppm -> Da tolerance per sample
+    mass_tol_da = target_mass.abs() * float(mass_tol) / 1e6  # (B,)
+
+    base = torch.round(pred_counts).clamp(min=0).long()      # (B, K)
+    try:
+        h_idx = element_names.index(h_element)
+    except ValueError:
+        h_idx = -1
+    non_h_indices = [i for i in range(K) if i != h_idx] if h_idx >= 0 else list(range(K))
+
+    # Resolve per-element delta limits (H entry ignored, same as reference)
+    if isinstance(max_delta, int):
+        deltas_per_elem = [max_delta] * len(non_h_indices)
+    else:
+        if len(max_delta) != K:
+            raise ValueError(
+                f"max_delta list length ({len(max_delta)}) must match "
+                f"num_elements ({K})."
+            )
+        deltas_per_elem = [max_delta[i] for i in non_h_indices]
+
+    delta_table = _get_delta_table(device, deltas_per_elem)  # (C, num_non_h)
+    if max_total_change is not None:
+        delta_table = delta_table[delta_table.abs().sum(dim=1) <= max_total_change]
+    C = delta_table.shape[0]
+
+    # Vectorized candidate evaluation (same formulas as mass_correct_formula)
+    base_non_h = base[:, non_h_indices]                                # (B, num_non_h)
+    cand_non_h = (base_non_h.unsqueeze(1) + delta_table.unsqueeze(0)).clamp(min=0)
+    m_non_h = atom_masses[non_h_indices]
+    mass_non_h = (cand_non_h.float() * m_non_h).sum(dim=2)             # (B, C)
+    if h_idx >= 0:
+        h_mass = atom_masses[h_idx]
+        h_needed = torch.round((target_mass.unsqueeze(1) - mass_non_h) / h_mass).long()
+        valid_h = (h_needed >= 0) & (
+            (h_needed - base[:, h_idx].unsqueeze(1)).abs() <= max_h_adjust
+        )
+        total_mass = mass_non_h + h_needed.float() * h_mass
+    else:
+        h_needed = None
+        valid_h = torch.ones((B, C), dtype=torch.bool, device=device)
+        total_mass = mass_non_h
+    mass_error = (total_mass - target_mass.unsqueeze(1)).abs()         # (B, C)
+    valid = valid_h & (mass_error < mass_tol_da.unsqueeze(1))          # (B, C)
+
+    results = []
+    for b in range(B):
+        t1 = top1[b]
+        t1_err = float(((t1.float() * atom_masses).sum() - target_mass[b]).abs())
+        entries = [(t1, t1_err)]
+
+        # Build full candidate vectors for this sample
+        full_b = torch.zeros(C, K, dtype=torch.long, device=device)
+        full_b[:, non_h_indices] = cand_non_h[b]
+        if h_idx >= 0 and h_needed is not None:
+            full_b[:, h_idx] = h_needed[b]
+
+        pool = torch.where(valid[b])[0]
+        if pool.numel() == 0:
+            # Fallback: rank all combinations by mass error (same spirit as
+            # the unconstrained fallback in mass_correct_formula)
+            pool = torch.arange(C, device=device)
+
+        pool_vecs = full_b[pool]                                       # (P, K)
+        pool_err = mass_error[b][pool]                                 # (P,)
+        pool_l1 = (pool_vecs.float() - pred_counts[b].unsqueeze(0)).abs().sum(dim=1)
+
+        # Deduplicate identical count vectors (clamping at 0 can merge deltas),
+        # keeping the best (mass_err, l1) per unique vector.
+        uniq_vecs, inverse = torch.unique(pool_vecs, dim=0, return_inverse=True)
+        best_err = torch.full((uniq_vecs.shape[0],), float('inf'))
+        best_l1 = torch.full((uniq_vecs.shape[0],), float('inf'))
+        for u in range(uniq_vecs.shape[0]):
+            sel = inverse == u
+            e = pool_err[sel]
+            l1 = pool_l1[sel]
+            j = int(torch.argmin(e).item())
+            best_err[u] = e[j]
+            best_l1[u] = l1[j]
+
+        # Sort by (mass error, L1 distance) via numpy lexsort (last key primary)
+        order = np.lexsort((best_l1.numpy(), best_err.numpy()))
+        t1_key = tuple(t1.tolist())
+        for u in order:
+            if len(entries) >= topk:
+                break
+            vec = uniq_vecs[int(u)]
+            if tuple(vec.tolist()) == t1_key:
+                continue  # rank-1 already emitted
+            entries.append((vec, float(best_err[int(u)].item())))
+        results.append(entries)
+
+    if single:
+        return results  # still a list of one sample's candidate list
+    return results
 
 
 # ---------------------------------------------------------------------------

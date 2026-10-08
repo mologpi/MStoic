@@ -1,11 +1,12 @@
-"""
-Utilities for rebuilding a pretrained MS encoder from a training checkpoint.
+"""Utilities for rebuilding a pretrained MS encoder from a training checkpoint.
 
 Extracted from scripts/tests/dump_per_sample_preds.py so that inference-side
 scripts (cache generation, evaluation, flow matching) share one canonical
 implementation of checkpoint -> model reconstruction, including the
 simple/complex peak-encoding auto-detection.
 """
+
+import sys
 
 import torch
 import torch.nn as nn
@@ -96,7 +97,8 @@ def build_ms_encoder_from_checkpoint(checkpoint, config, fp_dim, fp_output_type,
 
     mz_in = sd['peaks_encoder.mz_abs_mlp.0.weight'].shape[1]
     is_simple = (mz_in == 48)
-    print(f"  Encoding detected: {'SIMPLE (fourier only)' if is_simple else 'COMPLEX (bin+delta+fourier)'} (mz_abs in={mz_in})")
+    print(f"  Encoding detected: {'SIMPLE (fourier only)' if is_simple else 'COMPLEX (bin+delta+fourier)'} (mz_abs in={mz_in})",
+          file=sys.stderr)
 
     model = MSEncoderWrapper(
         hidden_dim=ckpt_args.get('hidden_dim', 256),
