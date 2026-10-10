@@ -2,7 +2,7 @@
 formula correction variant.
 
 Self-contained: builds a tiny random-weight model checkpoint on the fly;
-does NOT require the released v43 checkpoint or any database.
+does NOT require the released checkpoint or any database.
 
 Run:
     python scripts/tests/test_predictor.py

@@ -15,5 +15,8 @@ pytest
 # Optional (auxiliary-supervision data generation only, see
 # docs/TRAINING_GUIDE.md §4):
 #   Magma            # fragment-tree annotation (tested: 1.3.1)
+#                    # NOTE: upstream MAGMa targets a very old Python; we use
+#                    # our own port. A standalone package/repo will be published
+#                    # separately: https://github.com/mologpi/MAGMa (placeholder)
 #   cddd (PyTorch port of https://github.com/jrwnter/cddd)  # molecular encodings
 # ---------------------------------------------------------------

@@ -10,7 +10,7 @@ Typical usage::
 
     from src.inference import MStoicPredictor
 
-    predictor = MStoicPredictor()          # bundled v43 checkpoint + config
+    predictor = MStoicPredictor()          # bundled published checkpoint + config
     result = predictor.predict(
         mz=[73.04, 147.06, 180.06],
         intensity=[40.0, 100.0, 12.0],
@@ -42,7 +42,7 @@ from ..evaluation.formula_correction import (
 from ..models.checkpoint_utils import build_ms_encoder_from_checkpoint
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CHECKPOINT = _REPO_ROOT / 'checkpoints' / 'mstoic_v43_checkpoint_best.pt'
+DEFAULT_CHECKPOINT = _REPO_ROOT / 'checkpoints' / 'mstoic_full+_e200.pt'
 DEFAULT_CONFIG = _REPO_ROOT / 'docs' / 'example_dataset_config.json'
 
 # Correction defaults — identical to MetricsCollector defaults used to produce
@@ -129,12 +129,12 @@ class MStoicPredictor:
 
     Args:
         checkpoint: Path to a training checkpoint (.pt). Defaults to the
-            bundled paper model (v43, best epoch).
+            bundled published model (mstoic_full+, final epoch 200).
         config: Path to the dataset config JSON matching the checkpoint.
             Defaults to the bundled example config.
         device: 'auto' | 'cpu' | 'cuda' | torch.device.
         max_peaks: Peak-table size. Defaults to the checkpoint's training
-            value (v43: 100).
+            value (published model: 100).
         mass_tol_ppm / max_delta / max_h_adjust / max_total_change /
         strategy / tie_break: correction defaults, overridable per call.
             Defaults reproduce the evaluation pipeline exactly.
@@ -158,8 +158,9 @@ class MStoicPredictor:
         if not checkpoint.exists():
             raise FileNotFoundError(
                 f"Checkpoint not found: {checkpoint}. "
-                "Pass checkpoint= explicitly or place the released checkpoint "
-                "at checkpoints/mstoic_v43_checkpoint_best.pt.")
+                "Download it from https://huggingface.co/mologpi/MStoic "
+                "(e.g. `hf download mologpi/MStoic mstoic_full+_e200.pt "
+                "--local-dir checkpoints/`) or pass checkpoint= explicitly.")
         if not config.exists():
             raise FileNotFoundError(f"Dataset config not found: {config}")
 

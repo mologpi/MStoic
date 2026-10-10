@@ -7,10 +7,10 @@ and dumps per-sample predictions to .npz for downstream stats (Wilson CI, McNema
 
 Usage:
     PYTHONPATH=. python scripts/tests/dump_per_sample_preds.py \
-        --checkpoint outputs/checkpoints/v43-no-anchor/checkpoint_epoch_99.pt \
+        --checkpoint outputs/checkpoints/mstoic_full+/checkpoint_epoch_200.pt \
         --db data/database/internal_standard_1.db \
         --config data/configs/dataset_config_cddd_edge.json \
-        --output outputs/analysis/per_sample/v43_internal.npz
+        --output outputs/analysis/per_sample/mstoic_internal.npz
 """
 
 import argparse

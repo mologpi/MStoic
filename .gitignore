@@ -10,7 +10,8 @@ data/processed/
 data/configs/
 outputs/
 
-# Pretrained checkpoint (91 MB) is distributed via Zenodo, not git:
+# Pretrained checkpoint (91 MB) is distributed via Hugging Face, not git:
+# https://huggingface.co/mologpi/MStoic
 checkpoints/*.pt
 
 # OS / IDE

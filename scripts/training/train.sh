@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduction command for the paper model (v43). See docs/TRAINING_GUIDE.md §5.
+# Reproduction command for the paper model (mstoic_full+). See docs/TRAINING_GUIDE.md §5.
 # Adjust --num-workers / --batch-size to your hardware; use torchrun for multi-GPU.
 set -e
 export PYTHONPATH=.
@@ -20,4 +20,4 @@ python scripts/training/train.py \
     --mz-jitter-ppm 20 --intensity-noise-ratio 0.1 \
     --edge-composition-threshold 20 \
     --best-metric precursor_formula_corrected/exact_match \
-    --output-dir outputs/v43
+    --output-dir outputs/mstoic_full+

@@ -26,10 +26,10 @@ for c in result.candidates:
 
 | argument | default | meaning |
 |---|---|---|
-| `checkpoint` | `checkpoints/mstoic_v43_checkpoint_best.pt` | training checkpoint (`.pt`) |
+| `checkpoint` | `checkpoints/mstoic_full+_e200.pt` — download from [huggingface.co/mologpi/MStoic](https://huggingface.co/mologpi/MStoic) | training checkpoint (`.pt`) |
 | `config` | `docs/example_dataset_config.json` | dataset config matching the checkpoint |
 | `device` | `'auto'` | `'cpu'` / `'cuda'` / `'auto'` |
-| `max_peaks` | from checkpoint args (v43: 100) | peak-table size |
+| `max_peaks` | from checkpoint args (published model: 100) | peak-table size |
 | `mass_tol_ppm` | `20.0` | correction mass tolerance (ppm) |
 | `max_delta` | per element: C/O/N→2, others→1 | correction search radius |
 | `max_h_adjust` | `10` | max |ΔH| in correction |
@@ -71,6 +71,10 @@ ascending sort, and base-peak normalization.
 > always pads every spectrum to exactly `max_peaks` columns. This makes
 > single-spectrum and batched prediction bit-identical (verified on CASMI
 > 2022: 0/130 formula differences between `predict()` and `predict_batch()`).
+> Residual difference vs. the batch-32 reference logs: ≤1 sample (CASMI e200:
+> 396 vs 397 corrected hits), because the reference protocol's padding width
+> depends on batch composition — the longest spectrum of each batch runs
+> unpadded there. The deterministic convention here is the reproducible one.
 
 ## Output modes and top-k semantics
 
@@ -126,4 +130,4 @@ CLI equivalent: `scripts/predict_formula.py` (see `--help`).
   CASMI 2022 (n=499) and Internal Standard (n=124): preprocessing tensors are
   asserted identical to `SpectrumDataset.__getitem__` for every spectrum, and
   direct / corrected exact match reproduce the reference evaluation logs
-  (CASMI 0.2425 / 0.7996; IS 0.1613 / 0.6210).
+  (CASMI 0.2325 / 0.7956; IS 0.1855 / 0.6694 — final epoch 200).

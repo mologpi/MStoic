@@ -10,10 +10,21 @@ and checks two layers of consistency:
 
 2. **Metric parity vs. reference logs**: direct and mass-corrected exact match
    must reproduce the reference evaluation logs
-   (F:\\Project\\SpecMolModel6\\outputs\\logs\\v43-no-anchor\\eval_best_on_*.txt):
+   (F:\\Project\\SpecMolModel6\\outputs\\logs\\v43-no-anchor\\eval_epoch_200_on_*.txt;
+   the released model is the FINAL epoch-200 checkpoint, not the best-metric
+   one, to avoid any best-checkpoint selection bias):
 
-       CASMI 2022 (n=499):  direct EM 0.2425, corrected EM 0.7996
-       Internal Std (n=124): direct EM 0.1613, corrected EM 0.6210
+       CASMI 2022 (n=499):  direct EM 0.2325, corrected EM 0.7956
+       Internal Std (n=124): direct EM 0.1855, corrected EM 0.6694
+
+   Tolerance: ±1 sample. The reference logs were produced by batch evaluation
+   whose padding width depends on batch composition (the model's
+   DeltaEmbedding pools padding columns without a mask, so the single
+   longest spectrum of each batch runs unpadded). This predictor pads every
+   spectrum to max_peaks deterministically instead; the two conventions differ
+   only for those batch-max spectra (2/499 on CASMI e200: raw-count deviation
+   ~0.17 on exactly the batch-max spectra), which can flip one borderline
+   rounding — observed: CASMI corrected 396/499 (0.7936) vs reference 397/499.
 
 Usage (from the repo root):
     PYTHONPATH=. python scripts/evaluation/validate_predictor_parity.py \
@@ -35,10 +46,10 @@ from src.data.spectrum_dataset import SpectrumDataset
 from src.inference import MStoicPredictor
 from src.inference.predictor import default_max_delta
 
-# Reference numbers from the v43 evaluation logs (see module docstring).
+# Reference numbers from the epoch-200 evaluation logs (see module docstring).
 REFERENCE = {
-    'casmi2022': {'n': 499, 'direct_em': 0.2425, 'corrected_em': 0.7996},
-    'internal_standard_1': {'n': 124, 'direct_em': 0.1613, 'corrected_em': 0.6210},
+    'casmi2022': {'n': 499, 'direct_em': 0.2325, 'corrected_em': 0.7956},
+    'internal_standard_1': {'n': 124, 'direct_em': 0.1855, 'corrected_em': 0.6694},
 }
 
 

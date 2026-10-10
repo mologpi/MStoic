@@ -26,10 +26,20 @@ Core: `torch >= 2.0`, `rdkit`, `numpy`, `tensorboard` (training logs),
 
 ## 2. Data: Spectraverse
 
+> **Prebuilt databases** are distributed on Hugging Face (files at the repo
+> root): `casmi-2022-test.db` (CASMI 2022 benchmark),
+> `massspecgym-test.db` (MassSpecGym benchmark), and
+> `spectraverse-train-test.db` (Spectraverse including the training split):
+> `hf download mologpi/MStoic-train-test --repo-type dataset --local-dir data/database`
+> — with those, you can skip §2–§3 entirely; pass the corresponding file to the
+> scripts via `--db` (e.g. `--db data/database/spectraverse-train-test.db`).
+> The steps below remain the reference for rebuilding from the raw upstream
+> files.
+
 Download the Spectraverse MGF (488,630 MS/MS spectra, 44,237 unique molecules;
 Gupta et al., *Anal. Chem.* 2026, DOI: 10.1021/acs.analchem.5c06256):
 
-- Zenodo record: https://doi.org/10.5281/zenodo.17252773
+- Zenodo record (upstream dataset): https://doi.org/10.5281/zenodo.17252773
 
 Place the MGF under `data/raw/spectraverse/`, e.g.
 `data/raw/spectraverse/spectraverse-1.0.1.mgf`.
@@ -97,7 +107,11 @@ scripts are shipped here for completeness.
 
 ### 4.1 MAGMa fragment trees
 
-Requires `pip install Magma` (tested with Magma 1.3.1). One spectrum is
+Requires MAGMa (tested with Magma 1.3.1). **Note:** upstream MAGMa
+(`pip install Magma`) targets a very old Python; we use our own ported version.
+A standalone package/repository of the port will be published separately at
+<https://github.com/mologpi/MAGMa> (placeholder link — to be activated on
+release). One spectrum is
 annotated at a time (substructure-based fragment assignment), so this step is
 the slowest part of data preparation; it parallelizes over CPU cores.
 
@@ -141,9 +155,9 @@ output type `continuous`); pass it to `generate_dataset_config.py
 
 ## 5. Training
 
-### 5.1 Paper model (v43, auxiliary tasks enabled)
+### 5.1 Paper model (mstoic_full+, auxiliary tasks enabled)
 
-The exact command is stored in `docs/v43_train_command.txt`:
+The exact command is stored in `docs/published_model_train_command.txt`:
 
 ```bash
 python scripts/training/train.py \
@@ -162,7 +176,7 @@ python scripts/training/train.py \
     --mz-jitter-ppm 20 --intensity-noise-ratio 0.1 \
     --edge-composition-threshold 20 \
     --best-metric precursor_formula_corrected/exact_match \
-    --output-dir outputs/v43
+    --output-dir outputs/mstoic_full+
 ```
 
 Key points:
@@ -173,10 +187,13 @@ Key points:
   condition" embedding.
 - `--best-metric precursor_formula_corrected/exact_match` selects the best
   checkpoint by mass-corrected formula exact match instead of validation loss.
-- Output: `outputs/v43/checkpoints/checkpoint_epoch_{N}.pt` and
-  `checkpoint_best.pt`, TensorBoard logs under `outputs/v43/logs/`.
+  Note: the released weights are the FINAL epoch (200) checkpoint, not the
+  best-metric one — reporting the final epoch avoids any best-checkpoint
+  selection bias.
+- Output: `outputs/mstoic_full+/checkpoints/checkpoint_epoch_{N}.pt` and
+  `checkpoint_best.pt`, TensorBoard logs under `outputs/mstoic_full+/logs/`.
 - Multi-GPU: launch with `torchrun --nproc_per_node=K` (DDP is built in).
-- Resume: `--resume outputs/v43/checkpoints/checkpoint_epoch_N.pt`
+- Resume: `--resume outputs/mstoic_full+/checkpoints/checkpoint_epoch_N.pt`
   (architecture is restored from the checkpoint; `--override-lr` /
   `--override-epochs` adjust the schedule).
 
@@ -212,7 +229,7 @@ auxiliary heads contribute no gradient.
 
 ```bash
 python scripts/evaluation/evaluate_model.py \
-    --checkpoint outputs/v43/checkpoints/checkpoint_best.pt \
+    --checkpoint outputs/mstoic_full+/checkpoints/checkpoint_epoch_200.pt \
     --db data/database/spectraverse.db \
     --config data/configs/dataset_config.json \
     --batch-size 32 --max-peaks 100 \

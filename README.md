@@ -9,7 +9,9 @@ The model is an 8-layer Transformer over a continuous peak encoding
 the [Spectraverse](https://doi.org/10.5281/zenodo.17252773) library
 (~489k MS/MS spectra, 44,237 unique molecules; Gupta et al., *Anal. Chem.* 2026,
 DOI: 10.1021/acs.analchem.5c06256). The released checkpoint corresponds to the
-main model reported in the paper ("v43", best epoch 187, 7.9M parameters).
+main model reported in the paper ("mstoic_full+", final epoch 200, 7.9M
+parameters). The released checkpoint is the final-epoch (200) checkpoint rather
+than the best-metric one, to avoid any best-checkpoint selection bias.
 
 ## Repository layout
 
@@ -31,11 +33,11 @@ scripts/
   evaluation/           evaluate_model.py, dump_per_sample_preds.py
   tests/                unit tests + self-contained end-to-end smoke test
 checkpoints/
-  mstoic_v43_checkpoint_best.pt   pretrained weights (paper main model)
+  mstoic_full+_e200.pt           pretrained weights (published model)
 docs/
   TRAINING_GUIDE.md               full reproduction guide
   example_dataset_config.json     the exact dataset config used for the paper model
-  v43_train_command.txt           the exact training command used for the paper model
+  published_model_train_command.txt  the exact training command used for the paper model
 ```
 
 ## Installation
@@ -47,8 +49,10 @@ pip install -r requirements.txt
 ```
 
 Core dependencies: PyTorch (>= 2.0), RDKit, NumPy, TensorBoard. The optional
-auxiliary-supervision data generators additionally require MAGMa
-(`pip install Magma`) and a PyTorch port of CDDD (see the training guide).
+auxiliary-supervision data generators additionally require MAGMa and a PyTorch
+port of CDDD (see the training guide). Note that upstream MAGMa
+(`pip install Magma`) targets a very old Python — we use our own port, to be
+released separately at <https://github.com/mologpi/MAGMa> (placeholder).
 
 ## Quick start (self-contained, ~2 minutes on CPU)
 
@@ -74,16 +78,43 @@ zero (`--lambda-fp 0 --lambda-atom 0 --lambda-adduct 0 --lambda-parent 0
 --lambda-mass 0`) yields a pure formula-prediction setup. The generation
 scripts are shipped and documented regardless (training guide, §4).
 
-## Pretrained checkpoint
+## Pretrained checkpoint & datasets (Hugging Face)
 
-`checkpoints/mstoic_v43_checkpoint_best.pt` (best epoch = 187, selected by
-mass-corrected exact match on the validation signal). Rebuild and run it with:
+- **Weights**: <https://huggingface.co/mologpi/MStoic>
+- **Databases** (public datasets — Spectraverse, MassSpecGym, CASMI 2022):
+  <https://huggingface.co/datasets/mologpi/MStoic-train-test>
+
+```bash
+# weights -> checkpoints/mstoic_full+_e200.pt
+hf download mologpi/MStoic mstoic_full+_e200.pt --local-dir checkpoints/
+# prebuilt SQLite databases -> data/database/ (or build your own, see the training guide)
+hf download mologpi/MStoic-train-test --repo-type dataset --local-dir data/database
+```
+
+The datasets repo ships three files at its root:
+
+| file | size | contents |
+|---|---|---|
+| `casmi-2022-test.db` | small | CASMI 2022 benchmark (test spectra) |
+| `massspecgym-test.db` | medium | MassSpecGym benchmark (test spectra) |
+| `spectraverse-train-test.db` | large | Spectraverse training + held-out test split |
+
+Point the scripts at the downloaded files with `--db`, e.g.
+`--db data/database/spectraverse-train-test.db` for training / Spectraverse
+evaluation.
+
+(`hf` CLI: `pip install huggingface_hub`; equivalently
+`huggingface_hub.hf_hub_download('mologpi/MStoic', 'mstoic_full+_e200.pt', local_dir='checkpoints')`.)
+
+`checkpoints/mstoic_full+_e200.pt` is the final epoch 200 checkpoint; the final
+epoch is released instead of the best-metric epoch to avoid selection bias.
+Rebuild and run it with:
 
 ```python
 import json, torch
 from src.models.checkpoint_utils import build_ms_encoder_from_checkpoint
 
-ckpt = torch.load('checkpoints/mstoic_v43_checkpoint_best.pt', map_location='cpu')
+ckpt = torch.load('checkpoints/mstoic_full+_e200.pt', map_location='cpu')
 config = json.load(open('docs/example_dataset_config.json'))
 model = build_ms_encoder_from_checkpoint(ckpt, config, fp_dim=512,
                                          fp_output_type='continuous', device='cpu')
