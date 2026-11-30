@@ -1435,9 +1435,15 @@ class SpectrumDataset(Dataset):
         fp_dim = getattr(self, 'fp_dim', config['fingerprints']['dimension'])
         num_atom_types = len(config['formulas']['atom_types'])
         adduct_targets_dim = len(config['adducts']['from_fragment_tree'])
+        # Fixed padding length (dataset max_peaks) instead of per-batch maximum:
+        # keeps the padding layout constant across batches so that evaluation
+        # results are independent of batch composition and reproduce the
+        # published numbers at any batch size. (Batch-invariant masking of
+        # padded positions is implemented on the full-invariance-fix branch.)
+        fixed_max_peaks = self.max_peaks
 
         def _collate_fn(batch: List[Dict]) -> Dict:
-            max_peaks = max(item['num_peaks'] for item in batch)
+            max_peaks = fixed_max_peaks
             batch_size = len(batch)
 
             mz = torch.zeros(batch_size, max_peaks)
