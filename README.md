@@ -123,6 +123,16 @@ model = build_ms_encoder_from_checkpoint(ckpt, config, fp_dim=512,
 For benchmark evaluation, point `scripts/evaluation/evaluate_model.py` at a
 database built from the corresponding parser (see the training guide, §6).
 
+### Numerical reproducibility
+
+Batches are padded to a fixed length (`max_peaks`, default 100 peaks), so
+evaluation results are independent of batch composition: any batch size
+returns the same predictions. Exact per-spectrum agreement with the numbers
+in the paper additionally requires the same GPU architecture as the
+evaluation machine, because floating-point kernels differ across hardware
+(borderline spectra can flip by one count). No retraining is needed: the
+released checkpoint is unaffected by padding layout.
+
 ## Single-spectrum prediction (no database needed)
 
 `MStoicPredictor` wraps the full inference pipeline — peak preprocessing
