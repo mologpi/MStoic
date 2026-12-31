@@ -1,5 +1,7 @@
 # MStoic — MS/MS-to-Formula Prediction
 
+> **Branch note (`revision-r1`):** This branch contains the updated mass-conservation corrector used in the revised manuscript (exact electron-mass offsets for all non-radical adducts and non-negative hydrogen in fallback selection). Model forward computation and training targets are unchanged. To reproduce the original submission's correction outputs, wrap corrector calls in `src.evaluation.formula_correction.corrector_mode(legacy=True)`; `master` retains the original release code. Full reproducibility and documentation updates are being tracked for the revised release.
+
 Source code accompanying the manuscript **"MStoic: ..."** (formula prediction
 from tandem mass spectra with a Transformer encoder plus a zero-cost,
 mass-degeneracy-aware formula correction post-processor).

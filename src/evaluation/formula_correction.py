@@ -18,27 +18,56 @@ from typing import Union, List
 # Adduct mass correction (mirrored from data.adduct_normalizer to avoid
 # cross-package import issues when src/ is not on sys.path)
 # ---------------------------------------------------------------------------
-_PROTON_MASS = 1.00782503223
+# Neutral 1H atom mass (Da) and electron mass (Da). True proton mass m_p = m_H - m_e.
+# _PROTON_MASS is retained only as the neutral H atom mass used in element masses elsewhere;
+# below all adduct offsets are exact ion masses (corr = mass(neutral atoms) - z * m_e)
+# so target neutral mass M = precursor m/z - corr is exact to electron mass on every adduct.
+_H_ATOM_MASS = 1.00782503223
 _ELECTRON_MASS = 0.000548579909
+_PROTON_TRUE_MASS = _H_ATOM_MASS - _ELECTRON_MASS
+_LEGACY_MODE = False
 
-_SPECTRA_ADDUCT_MASS_CORRECTION = {
-    '[M+H]+':           _PROTON_MASS,
-    '[M-H]-':          -_PROTON_MASS,
+_CORRECTOR_ADDUCT_ION_MASS_OFFSETS = {
+    '[M+H]+':           _PROTON_TRUE_MASS,
+    '[M-H]-':          -_PROTON_TRUE_MASS,
+    '[M+Na]+':          22.98976928 - _ELECTRON_MASS,
+    '[M+K]+':           38.96370668 - _ELECTRON_MASS,
+    '[M+NH4]+':         14.003074 + 4 * _H_ATOM_MASS - _ELECTRON_MASS,
+    '[M+Cl]-':          34.96885268 + _ELECTRON_MASS,
+    '[M+HCOOH-H]-':     (_H_ATOM_MASS + 12.0 + 2 * 15.99491462) + _ELECTRON_MASS,
+    '[M+CH3COOH-H]-':   (2 * 12.0 + 3 * _H_ATOM_MASS + 2 * 15.99491462) + _ELECTRON_MASS,
+    '[M]+':            -_ELECTRON_MASS,
+    '[M-C3H6+H]+':     (-3 * 12.0 - 5 * _H_ATOM_MASS) - _ELECTRON_MASS,
+}
+_SPECTRA_ADDUCT_MASS_CORRECTION = _CORRECTOR_ADDUCT_ION_MASS_OFFSETS
+
+
+_LEGACY_SPECTRA_ADDUCT_MASS_CORRECTION = {
+    '[M+H]+':           _H_ATOM_MASS,
+    '[M-H]-':          -_H_ATOM_MASS,
     '[M+Na]+':          22.98976928,
     '[M+K]+':           38.96370668,
-    '[M+NH4]+':         14.003074 + 4 * _PROTON_MASS,
+    '[M+NH4]+':         14.003074 + 4 * _H_ATOM_MASS,
     '[M+Cl]-':          34.96885268,
-    '[M+HCOOH-H]-':     _PROTON_MASS + 12.0 + 2 * 15.99491462,
-    '[M+CH3COOH-H]-':   2 * 12.0 + 3 * _PROTON_MASS + 2 * 15.99491462,
+    '[M+HCOOH-H]-':     _H_ATOM_MASS + 12.0 + 2 * 15.99491462,
+    '[M+CH3COOH-H]-':   2 * 12.0 + 3 * _H_ATOM_MASS + 2 * 15.99491462,
     '[M]+':            -_ELECTRON_MASS,
 }
 
 
-def spectra_adduct_mass_correction(adduct: str) -> float:
-    """Get mass correction (in Da) for a spectra table adduct string."""
+def spectra_adduct_mass_correction(adduct: str, legacy: bool = False) -> float:
+    """Get mass offset (in Da) subtracted from precursor m/z to obtain neutral mass.
+
+    Default is exact ion-mass offsets (electron mass included on all adducts).
+    Pass legacy=True to use the pre-revision neutral-atom offsets for reproducing
+    original-submission numbers.
+    """
     if not adduct:
         return 0.0
-    return _SPECTRA_ADDUCT_MASS_CORRECTION.get(adduct.strip(), 0.0)
+    table = _LEGACY_SPECTRA_ADDUCT_MASS_CORRECTION if legacy else _CORRECTOR_ADDUCT_ION_MASS_OFFSETS
+    if legacy or _LEGACY_MODE:
+        table = _LEGACY_SPECTRA_ADDUCT_MASS_CORRECTION
+    return table.get(adduct.strip(), 0.0)
 
 
 # ---------------------------------------------------------------------------
@@ -342,13 +371,19 @@ def mass_correct_formula(
                     best_idx = candidates[pred_dist.argmin()]
             else:
                 best_idx = candidates[0]
-        else:
-            # Fallback: closest mass regardless of constraints
+        elif _LEGACY_MODE:
             best_idx = mass_error[b].argmin()
+        else:
+            # Fallback: smallest mass error among non-negative-H candidates
+            if h_needed is not None and (h_needed[b] >= 0).any():
+                nn_pool = torch.where(h_needed[b] >= 0)[0]
+                best_idx = nn_pool[mass_error[b, nn_pool].argmin()]
+            else:
+                best_idx = mass_error[b].argmin()
 
         result[b, non_h_indices] = cand_non_h[b, best_idx]
         if h_idx >= 0 and h_needed is not None:
-            result[b, h_idx] = h_needed[b, best_idx]
+            result[b, h_idx] = h_needed[b, best_idx] if _LEGACY_MODE else torch.clamp(h_needed[b, best_idx], min=0)
 
     return result.squeeze(0) if single else result
 
@@ -552,13 +587,17 @@ def mass_correct_formula_greedy(
                 else:
                     best_idx = candidates[0]
             else:
-                best_idx = mass_error.argmin()
+                if h_needed is not None and (h_needed >= 0).any():
+                    nn_pool = torch.where(h_needed >= 0)[0]
+                    best_idx = nn_pool[mass_error[nn_pool].argmin()]
+                else:
+                    best_idx = mass_error.argmin()
 
             # Write back
             for j, pos in enumerate(top_positions):
                 result[b, non_h_indices[pos]] = full_cand[best_idx, pos]
             if h_idx >= 0 and h_needed is not None:
-                result[b, h_idx] = h_needed[best_idx]
+                result[b, h_idx] = torch.clamp(h_needed[best_idx], min=0)
         else:
             # No non-H elements to adjust; only try H
             if h_idx >= 0:
@@ -690,13 +729,14 @@ def mass_correct_formula_topk(
         full_b = torch.zeros(C, K, dtype=torch.long, device=device)
         full_b[:, non_h_indices] = cand_non_h[b]
         if h_idx >= 0 and h_needed is not None:
-            full_b[:, h_idx] = h_needed[b]
+            full_b[:, h_idx] = torch.clamp(h_needed[b], min=0)
 
         pool = torch.where(valid[b])[0]
         if pool.numel() == 0:
-            # Fallback: rank all combinations by mass error (same spirit as
-            # the unconstrained fallback in mass_correct_formula)
-            pool = torch.arange(C, device=device)
+            if h_needed is not None and (h_needed[b] >= 0).any():
+                pool = torch.where(h_needed[b] >= 0)[0]
+            else:
+                pool = torch.arange(C, device=device)
 
         pool_vecs = full_b[pool]                                       # (P, K)
         pool_err = mass_error[b][pool]                                 # (P,)
@@ -791,3 +831,17 @@ def correct_formula(
             max_total_change=max_total_change,
             h_element=h_element, max_search_depth=max_search_depth,
         )
+
+
+from contextlib import contextmanager
+
+@contextmanager
+def corrector_mode(legacy: bool = False):
+    """Temporarily switch corrector offsets and fallback rule (legacy=True reproduces pre-revision outputs)."""
+    global _LEGACY_MODE
+    prev = _LEGACY_MODE
+    _LEGACY_MODE = legacy
+    try:
+        yield
+    finally:
+        _LEGACY_MODE = prev
