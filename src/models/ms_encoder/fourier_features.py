@@ -1,5 +1,13 @@
 """
 Fourier features for encoding continuous values.
+
+Multi-scale behaviour note:
+Frequencies are dyadic (2^0 .. 2^(k-1)) applied to log(m/z) with angles in radians.
+Low and mid bands preserve smooth phase variation under ppm-level perturbations,
+while the highest bands undergo multi-cycle phase shifts under tens of ppm and coarse
+float32 angle rounding at the top end. Training with independent per-peak m/z jitter
+(e.g., +/-20 ppm) randomizes high-band phases each epoch and encourages reliance on
+smooth lower-frequency bands and global spectral context.
 """
 
 import torch

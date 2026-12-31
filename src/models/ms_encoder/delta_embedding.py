@@ -3,6 +3,17 @@ Delta embedding for pairwise m/z differences.
 
 This module computes all pairwise m/z differences between peaks and encodes them
 using Fourier features, then aggregates using max pooling.
+
+Padding and max-pooling behaviour note:
+Pairwise differences are aggregated by max-pooling over the second axis (j). Because
+max-pooling is idempotent, duplicating the identical pairwise vectors from zero-padded
+columns does not change their contribution; padded positions are additionally masked
+out from attention by the Transformer key-padding mask. Only the binary distinction
+between 0 padding columns and >=1 padding columns can alter the pooled vectors.
+Evaluation of the released checkpoint uses fixed input length `max_peaks` (100) via
+`SpectrumDataset.get_collate_fn()` (or fixed-length padding in the predictor) so that
+padding layouts do not vary with batch composition. Changing masking inside this
+module would alter the input feature distribution expected by trained checkpoints.
 """
 
 import torch

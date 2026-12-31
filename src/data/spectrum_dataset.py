@@ -1438,8 +1438,7 @@ class SpectrumDataset(Dataset):
         # Fixed padding length (dataset max_peaks) instead of per-batch maximum:
         # keeps the padding layout constant across batches so that evaluation
         # results are independent of batch composition and reproduce the
-        # published numbers at any batch size. (Batch-invariant masking of
-        # padded positions is implemented on the full-invariance-fix branch.)
+        # published numbers obtained with fixed max_peaks padding.
         fixed_max_peaks = self.max_peaks
 
         def _collate_fn(batch: List[Dict]) -> Dict:
@@ -1676,7 +1675,12 @@ def collate_fn(batch: List[Dict]) -> Dict:
 
     Args:
         batch: List of samples from dataset
-    """
+    
+Legacy status: this module-level function is NOT called by train.py, evaluate_model.py,
+or predictor.py; all reported training and evaluation results use
+`SpectrumDataset.get_collate_fn()`, which pads to fixed `max_peaks` (100). Retained
+for backward compatibility of external imports; prefer `dataset.get_collate_fn()`.
+"""
     # Get max peaks in batch
     max_peaks = max(item['num_peaks'] for item in batch)
     batch_size = len(batch)
