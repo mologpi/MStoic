@@ -1564,10 +1564,11 @@ class SpectrumDataset(Dataset):
 
     def get_anchor_spectra(self) -> List[Dict]:
         """
-        Load all anchor spectra from the database.
+        Load training (non-test) anchor spectra from the database.
 
+        Filters is_test = 0 so held-out test spectra never enter anchor conditioning.
         First tries the anchor_spectra table. If empty (not yet populated),
-        falls back to selecting the first MS2 spectrum for each anchor molecule.
+        falls back to selecting the first non-test MS2 spectrum for each anchor molecule.
         """
         con = sqlite3.connect(
             f"file:{self.db_path}?mode=ro",
@@ -1596,6 +1597,7 @@ class SpectrumDataset(Dataset):
                 FROM anchor_spectra a
                 JOIN spectra s ON a.spectrum_id = s.id
                 JOIN molecules m ON a.anchor_molecule_id = m.id
+                WHERE s.is_test = 0
                 ORDER BY a.anchor_molecule_id
             """)
         else:
@@ -1614,7 +1616,7 @@ class SpectrumDataset(Dataset):
                         precursor_mz,
                         ROW_NUMBER() OVER (PARTITION BY molecule_id ORDER BY id) as rn
                     FROM spectra
-                    WHERE ms_level = 2
+                    WHERE ms_level = 2 AND is_test = 0
                 )
                 SELECT
                     m.id as anchor_molecule_id,
